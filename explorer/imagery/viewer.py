@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import streamlit as st
+import pandas as pd
 
 from .geometry import scene_bbox
 from .gibs import annotate_rgb, fetch_rgb
@@ -17,7 +18,7 @@ def cached_rgb(date, layer, bbox, width, height):
     return fetch_rgb(date, layer, bbox, width, height)
 
 
-def render_rgb(population, focus, selected):
+def render_rgb(population, focus, selected, all_products=None, screened=None, product_labels=None, rank_population=None, primary_product=None):
     ss = st.session_state
     st.subheader("Matchup RGB")
     if ss.pop("rgb_reset_scope", False):
@@ -27,7 +28,10 @@ def render_rgb(population, focus, selected):
                          "in the current screened population, independently of the station ranking.")
     percent = st.slider("Matchup percentage", 1, 100, 5, key="rgb_percent", on_change=lambda: ss.update(rgb_uid=None)) if scope in (
         "Best |error|", "Worst |error|") else 5
-    rows = review_rows(population, focus, selected.uid.tolist(), ss.get("rgb_review_ids", []), scope, percent)
+    ranking = scope in ('Best |error|','Worst |error|')
+    if ranking and primary_product is not None: st.caption('Ranking product: '+(product_labels or {}).get(primary_product,primary_product))
+    review_source=rank_population if ranking and rank_population is not None else population
+    rows = review_rows(review_source, focus, selected.uid.tolist(), ss.get("rgb_review_ids", []), scope, percent)
     if rows.empty:
         st.info("Select a scatter point, station, or highlighted group, or choose a best/worst error ranking.")
         return
@@ -39,7 +43,7 @@ def render_rgb(population, focus, selected):
 
     def label(uid):
         r = lookup.loc[uid]
-        return f"{r.station} · {r.time:%Y-%m-%d %H:%M:%S} UTC · Δ {r.error:+.3f}"
+        return f"{r.station} · {r.time:%Y-%m-%d %H:%M:%S} UTC · {(product_labels or {}).get(r.get('product'),r.get('product',''))} Δ {r.error:+.3f}"
 
     def choose():
         ss.rgb_uid = ss.rgb_choice
@@ -66,6 +70,18 @@ def render_rgb(population, focus, selected):
     st.caption(f"{row.get('station_label',row.station)} · {row.time:%Y-%m-%d %H:%M:%S} UTC · "
                f"{lat:.4f}°, {lon:.4f}° · {row.surface}")
 
+    if all_products is not None and all_products['product'].nunique()>1:
+        values=all_products.loc[all_products.uid.eq(uid)].copy()
+        retained=set(screened.loc[screened.uid.eq(uid),'product']) if screened is not None else set(values['product'])
+        values['screened']=values['product'].isin(retained)
+        values=values.set_index('product').reindex(all_products['product'].unique()).reset_index()
+        values['product']=values['product'].map(lambda p:(product_labels or {}).get(p,p))
+        values['screened']=values['screened'].map({True:'Retained',False:'Excluded'}).fillna('Unavailable')
+        cols=['product','reference','satellite','error','chi2','nv_ref','nv_dolp','screened']
+        st.dataframe(values[[c for c in cols if c in values]],hide_index=True,use_container_width=True)
+        st.caption('All supplied selected-product values for this exact matchup. Excluded values are shown for inspection only.')
+    if any(pd.notna(row.get(c)) for c in ['granule','i','j']):
+        st.caption(' · '.join(f'{c}={row[c]}' for c in ['granule','i','j'] if c in row and pd.notna(row[c])))
     layers, extents = CONFIG["layers"], CONFIG["extents"]
     a, b = st.columns(2)
     layer = a.selectbox("Imagery", list(layers), format_func=layers.get,

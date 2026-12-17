@@ -1,4 +1,5 @@
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -61,9 +62,9 @@ def map_fig(g, metric, focus='', selected=(), limits=None, full_width=True):
     return fig
 
 
-def scatter(d,focus='',selected=(),log=True):
+def scatter(d,focus='',selected=(),log=True,selected_exact=(),axis_range=None):
     fig=go.Figure(); q=d[(d.reference>0)&(d.satellite>0)] if log else d
-    chosen=q.uid.isin(selected); focused=q.station.eq(focus)
+    chosen=q.uid.isin(selected); focused=q.station.eq(focus)&~q.uid.isin(selected_exact)
     # Disjoint traces: a focused matchup appears once, including when selected.
     for mask,label,color,size in [(~chosen&~focused,'All matchups',BLUE,5),(chosen&~focused,'Selected',ORANGE,8),(focused,'Focused station',PINK,9)]:
         h=q[mask]
@@ -78,6 +79,12 @@ def scatter(d,focus='',selected=(),log=True):
     fig.update_layout(xaxis_title='AERONET',yaxis_title='FastMAPOL',dragmode='lasso',clickmode='event+select',
                       legend=dict(orientation='h',y=1.02,yanchor='bottom',font=dict(size=15)),uirevision='scatter-log' if log else 'scatter-linear')
     fig.update_xaxes(type='log' if log else 'linear'); fig.update_yaxes(type='log' if log else 'linear',scaleanchor='x',scaleratio=1)
+    if axis_range is not None:
+        lo,hi=axis_range
+        if not log or lo>0:
+            bounds=[math.log10(lo),math.log10(hi)] if log else [lo,hi]
+            fig.update_xaxes(range=bounds); fig.update_yaxes(range=bounds)
+            fig.update_layout(uirevision=f'scatter-{log}-{lo}-{hi}')
     return fig
 
 
