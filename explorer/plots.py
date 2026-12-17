@@ -41,7 +41,7 @@ def map_fig(g, metric, focus='', selected=(), limits=None, full_width=True):
     focused=g.station.eq(focus) if focus else g.station.isin([])
     chosen=g.station.isin(selected)
     fig.add_trace(go.Scatter(x=g.longitude,y=g.latitude,mode='markers',
-        customdata=g[['station','n']].to_numpy(),text=g.station,
+        customdata=g[['station','n']].to_numpy(),text=g.station_label if 'station_label' in g else g.station,
         marker=dict(size=[12 if f or s else 8 for f,s in zip(focused,chosen)],
                     color=g[metric],colorscale='RdBu_r' if metric=='bias' else 'Viridis',
                     cmin=lo,cmax=hi,showscale=True,
@@ -68,9 +68,9 @@ def scatter(d,focus='',selected=(),log=True):
     for mask,label,color,size in [(~chosen&~focused,'All matchups',BLUE,5),(chosen&~focused,'Selected',ORANGE,8),(focused,'Focused station',PINK,9)]:
         h=q[mask]
         fig.add_trace(go.Scattergl(x=h.reference,y=h.satellite,mode='markers',name=label,
-            customdata=h[['uid','station']].to_numpy(),marker=dict(color=color,size=size,opacity=.75),
+            customdata=h[['uid','station']].to_numpy(),text=h.station_label if 'station_label' in h else h.station,marker=dict(color=color,size=size,opacity=.75),
             selected=dict(marker=dict(opacity=1)),unselected=dict(marker=dict(opacity=.75)),
-            hovertemplate='%{customdata[1]}<br>AERONET %{x:.4f}<br>Retrieval %{y:.4f}<extra></extra>'))
+            hovertemplate='%{text}<br>AERONET %{x:.4f}<br>Retrieval %{y:.4f}<extra></extra>'))
     if len(q):
         lo=min(q.reference.min(),q.satellite.min()); hi=max(q.reference.max(),q.satellite.max())
         fig.add_trace(go.Scatter(x=[lo,hi],y=[lo,hi],mode='lines',line=dict(color='gray',dash='dash'),name='1:1',hoverinfo='skip'))

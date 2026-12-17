@@ -63,7 +63,7 @@ def render_rgb(population, focus, selected):
     for c, name, val in zip(cols, ["Satellite", "AERONET", "Difference"],
                             [row.satellite, row.reference, row.error]):
         c.metric(name, f"{val:.4f}")
-    st.caption(f"{row.station} · {row.time:%Y-%m-%d %H:%M:%S} UTC · "
+    st.caption(f"{row.get('station_label',row.station)} · {row.time:%Y-%m-%d %H:%M:%S} UTC · "
                f"{lat:.4f}°, {lon:.4f}° · {row.surface}")
 
     layers, extents = CONFIG["layers"], CONFIG["extents"]

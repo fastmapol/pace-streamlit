@@ -41,7 +41,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run explorer/app.py
 ```
 
-Open the local URL shown in the terminal (normally http://localhost:8501). The bundled dataset loads automatically; no credentials or file uploads are needed. The global maps use bundled offline Natural Earth 1:110m outlines (public-domain data; [Natural Earth](https://www.naturalearthdata.com/)).
+Open the local URL shown in the terminal (normally http://localhost:8501). The bundled dataset loads automatically when present. You can also upload a compatible CSV in the sidebar without changing the repository. The global maps use bundled offline Natural Earth 1:110m outlines (public-domain data; [Natural Earth](https://www.naturalearthdata.com/)).
 
 For Streamlit Community Cloud, use `explorer/app.py` as the entry point and the root `requirements.txt` for dependencies.
 
@@ -73,7 +73,9 @@ The file contains 4,547 retained matchups from 404 sites. It contains matchup av
 
 ### Data format
 
-Add reviewed compact CSV files to `explorer/data/`, or set `MAPOL_DATA_DIR` to an absolute directory containing them. The application discovers `*.csv` files automatically. Use one product and validation experiment per file. Suggested naming convention:
+Add reviewed compact CSV files to `explorer/data/`, or set `MAPOL_DATA_DIR` to an absolute directory containing them. The application discovers `*.csv` files automatically. Use one validation experiment family per file. A combined long-format CSV contains one row per matchup and product, with `product` set to `aod550`, `ssa550` or `aaod550` (aliases such as `aot_550` also work). The sidebar **Product** selector filters to one product before calculating any statistics; existing single-product CSVs remain supported. Land and ocean can share a file with the `surface` column. Upload the same format using **Data source → Upload CSV**. Uploaded data are parsed in session memory, not written to disk or GitHub; on a hosted app the CSV is sent to the Streamlit server. GIBS receives only the selected location/date/layer for RGB imagery. Check permissions before uploading nonpublic data.
+
+Suggested naming convention:
 
 ```text
 <algorithm>_<instrument>_<version>_<reference>_box<N>_dt<M>m_<test>_<YYYYMM>_<product>.csv
@@ -89,7 +91,7 @@ Here `N` is the spatial window width in pixels and `M` is the one-sided temporal
 | `reference` | Reference measurement (AERONET for the example) |
 | `satellite` | Corresponding satellite retrieval in the same units |
 
-Optional columns: `product`, `surface`, `reference_aod550`, `valid_pixel_fraction` (0–1), `n_pixels`, `n_pixels_available`, `n_reference`, `chi2`, `nv_ref`, `nv_dolp`, `country`, `city`, and `meets_requirement`. Country and city are shown if provided, not inferred. Missing optional diagnostics are not fabricated.
+Optional columns: `product`, `surface`, `reference_aod550`, `valid_pixel_fraction` (0–1), `n_pixels`, `n_pixels_available`, `n_reference`, `chi2`, `nv_ref`, `nv_dolp`, `country`, `city`, `meets_requirement`, `i`, `j`, and `granule`. The optional indices are the original granule row/column indices as supplied, not indices generated from latitude/longitude. Granule identifiers should be names only, without internal paths. The Overview matchup table and Station table display available chi-square, REF/DoLP counts and granule indices. Enable **Show city and country with stations** to use supplied city/country or fill missing fields using the offline GeoNames gazetteer (via geonamescache). The nearest populated locality within 100 km supplies approximate city and country; this is not a country-border lookup and can be wrong near borders or at sea. No geocoding service receives coordinates. Station identifiers stay unchanged for selection and statistics. Missing optional diagnostics are not fabricated.
 
 To produce a compact file from a compatible matchup CSV:
 

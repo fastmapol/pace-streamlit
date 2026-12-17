@@ -1,13 +1,15 @@
 from pathlib import Path
 import os
+import hashlib
 import numpy as np
 import pandas as pd
 import streamlit as st
-from data import discover,load,screen
+from data import discover,load,screen,load_upload,products,PRODUCT_LABELS
 from metrics import stats,station_stats,time_groups,temporal
 from plots import map_fig,scatter,series,BLUE,ORANGE,PINK
 from selection import map_selection,scatter_selection
 from imagery.viewer import render_rgb
+from locations import add_locations,station_labels
 
 st.set_page_config(page_title='PACE Validation Explorer',layout='wide')
 ROOT=Path(__file__).resolve().parent
@@ -44,6 +46,11 @@ def plot(fig,key,handler=None,review_mode=None,review_population=None):
         options.update(key=widget_key,on_select=callback,selection_mode=('points','box','lasso'))
     return st.plotly_chart(fig,**options)
 
+def matchup_columns(d):
+    cols=['station','time','surface','product','reference','satellite','error','coverage',
+          'chi2','nv_ref','nv_dolp','i','j','granule','city','country','location_inferred','n_pixels','n_reference','reference_aod550']
+    return [c for c in cols if c in d]
+
 def limit(g,metric):
     if metric=='bias':
         m=max(.001,float(g.bias.abs().quantile(.98))); return -m,m
@@ -54,18 +61,62 @@ st.title('PACE Validation Explorer')
 st.caption('PACE polarimeter product validation and scientific exploration')
 st.info('All results are preliminary and subject to revision.')
 files=discover(DATA)
-if not files:
-    st.info('No internal datasets found. Place compact matchup CSV files in explorer/data/ or set MAPOL_DATA_DIR.'); st.stop()
-file=st.sidebar.selectbox('Dataset',files,format_func=lambda p:p.stem.replace('_matchups',''))
-dataset_identity=(str(file),file.stat().st_mtime_ns)
-d=cached(*dataset_identity)
-if d.empty: st.warning('Dataset has no valid matchups.'); st.stop()
+source=st.sidebar.radio('Data source',['Bundled / local dataset','Upload CSV'],index=0 if files else 1,key='data_source')
+try:
+    if source=='Upload CSV':
+        upload=st.sidebar.file_uploader('Upload matchup CSV',type=['csv'],key='matchup_upload',
+            help='Single or multi-product compact CSV. Files remain in this app session; only selected coordinates and dates are used for GIBS requests.')
+        if upload is None:
+            st.session_state.pop('uploaded_dataset',None)
+            st.info('Upload a matchup CSV to begin, or select a bundled dataset if available.'); st.stop()
+        payload=upload.getvalue()
+        source_identity=('upload',upload.name,hashlib.sha256(payload).hexdigest())
+        record=st.session_state.get('uploaded_dataset')
+        if record is None or record[0]!=source_identity:
+            st.session_state['uploaded_dataset']=(source_identity,load_upload(payload,upload.name))
+        all_data=st.session_state['uploaded_dataset'][1]
+    else:
+        st.session_state.pop('uploaded_dataset',None)
+        if not files:
+            st.info('No internal datasets found. Upload a CSV or set MAPOL_DATA_DIR.'); st.stop()
+        file=st.sidebar.selectbox('Dataset',files,format_func=lambda p:p.stem.replace('_matchups',''))
+        source_identity=('local',str(file),file.stat().st_mtime_ns)
+        all_data=cached(str(file),file.stat().st_mtime_ns)
+except (ValueError, OSError, UnicodeError, pd.errors.ParserError) as exc:
+    st.error(f'Cannot read matchup CSV: {exc}'); st.stop()
+if all_data.empty: st.warning('Dataset has no valid matchups.'); st.stop()
+available=products(all_data)
+# Reset the product selector when switching files; no pooling across products.
+if st.session_state.get('source_identity')!=source_identity:
+    st.session_state.pop('selected_product',None)
+    st.session_state.source_identity=source_identity
+product=st.sidebar.selectbox('Product',available,format_func=lambda p:PRODUCT_LABELS.get(p,p),key='selected_product')
+d=all_data.loc[all_data['product'].eq(product)].copy()
+dataset_identity=(*source_identity,product)
+st.caption('Selected product: '+PRODUCT_LABELS.get(product,product))
 if st.session_state.get('dataset')!=dataset_identity:
-    for k in ['focus','chosen','pending_focus','pending_chosen','last_events','dates','surfaces','coverage','frame','time_mode','station_search','rgb_review_ids','rgb_uid','rgb_choice','rgb_scope','rgb_reset_scope']:
+    for k in ['focus','chosen','pending_focus','pending_chosen','last_events','dates','surfaces','coverage','frame','time_mode','station_search','rgb_review_ids','rgb_uid','rgb_choice','rgb_scope','rgb_reset_scope','screen_chi2','max_chi2','rule_reference_aod550','rule_n_pixels','rule_n_reference','rule_nv_ref','rule_nv_dolp']:
         st.session_state.pop(k,None)
     st.session_state.dataset=dataset_identity
     st.session_state.chart_epoch=st.session_state.get('chart_epoch',0)+1
 ss=st.session_state
+show_locations=st.sidebar.checkbox('Show city and country with stations',value=False,key='show_locations',
+    help='Use supplied city/country if present; otherwise use the nearest GeoNames populated place within 100 km (approximate, not a country-boundary lookup).')
+labels={}
+if show_locations:
+    try:
+        # Store results only in this session; uploaded coordinates never enter a shared cache.
+        place_record=ss.get('place_record')
+        if place_record is None or place_record[0]!=dataset_identity:
+            ss.place_record=(dataset_identity,add_locations(d))
+        d=ss.place_record[1].copy()
+    except (ImportError,OSError,ValueError) as exc:
+        st.sidebar.warning(f'Offline location lookup unavailable: {exc}')
+    labels=station_labels(d)
+    d['station_label']=d.station.map(labels).fillna(d.station)
+    st.sidebar.caption('Inferred city/country labels are approximate; near borders or offshore they may differ from the actual jurisdiction.')
+else:
+    ss.pop('place_record',None)
 ss.setdefault('focus',''); ss.setdefault('chosen',[]); ss.setdefault('last_events',{}); ss.setdefault('chart_epoch',0)
 if 'pending_focus' in ss: ss.focus=ss.pop('pending_focus'); ss.station_search=ss.focus
 if 'pending_chosen' in ss: ss.chosen=ss.pop('pending_chosen')
@@ -82,8 +133,8 @@ with st.sidebar.expander('Advanced screening'):
             else:
                 v=st.number_input(label,min_value=0,value=0,step=1,key='rule_'+key)
             if v>0: rules.append((key,v,None))
-    if 'chi2' in d and d.chi2.notna().any() and st.checkbox('Screen chi-square'):
-        rules.append(('chi2',0,st.number_input('Maximum chi-square',min_value=0.,value=3.)))
+    if 'chi2' in d and d.chi2.notna().any() and st.checkbox('Screen chi-square',key='screen_chi2'):
+        rules.append(('chi2',0,st.number_input('Maximum chi-square',min_value=0.,value=3.,key='max_chi2')))
 if len(dates)!=2: st.info('Choose both dates.'); st.stop()
 precoverage=screen(d,surfaces,dates,0,rules)
 q=screen(d,surfaces,dates,coverage,rules)
@@ -94,7 +145,7 @@ if ss.focus not in options: ss.focus=''
 if ss.get('station_search') not in options: ss.station_search=ss.focus
 def reset_rgb_focus():
     ss.rgb_review_ids=[]; ss.rgb_uid=None; ss.rgb_reset_scope=True
-focus=st.sidebar.selectbox('Find AERONET station',options,format_func=lambda x:x or 'All stations',
+focus=st.sidebar.selectbox('Find AERONET station',options,format_func=lambda x:labels.get(x,x) if x else 'All stations',
                            key='station_search',on_change=reset_rgb_focus)
 ss.focus=focus
 if st.sidebar.button('Clear focus'):
@@ -123,11 +174,11 @@ if page=='Overview':
     for i,metric in enumerate(['reference','satellite','bias','rmsd']):
         fig=map_fig(visible_map,metric,focus,selected_stations,limit(g,metric),full_width=cols==1)
         if cols==1:
-            plot(fig,'map_'+metric,lambda event: map_selection(event,q),review_mode='map')
+            plot(fig,'map_'+metric,lambda event: map_selection(event,q),review_mode='map',review_population=q)
         else:
             if i%cols==0: cells=st.columns(cols)
             with cells[i%cols]:
-                plot(fig,'map_'+metric,lambda event: map_selection(event,q),review_mode='map')
+                plot(fig,'map_'+metric,lambda event: map_selection(event,q),review_mode='map',review_population=q)
     st.caption('Click a map station or scatter point to focus its site. Use box/lasso selection on either chart to highlight matchups. Magenta = focused station; orange = selected or ranked matchups.')
     log=st.toggle('Log–log scatter',value=True)
     if log:
@@ -140,7 +191,7 @@ if page=='Overview':
     with right:
         render_rgb(q,focus,selected)
     if focus:
-        st.subheader('Focused station: '+focus); cards(q[q.station==focus])
+        st.subheader('Focused station: '+labels.get(focus,focus)); cards(q[q.station==focus])
     if len(selected): st.subheader('Highlighted matchups'); cards(selected)
     with st.expander('Coverage sensitivity'):
         if precoverage.coverage.notna().any():
@@ -156,6 +207,18 @@ if page=='Overview':
     rows=ev.selection.rows; sig=repr(rows)
     if rows and rows[0]<len(table) and ss.last_events.get('ranking')!=sig:
         ss.last_events['ranking']=sig; ss.pending_focus=str(table.iloc[rows[0]].station); reset_rgb_focus(); st.rerun()
+    with st.expander('Matchup data table'):
+        table_rows=(selected if len(selected) else q[q.station.eq(focus)] if focus else q).sort_values('time')
+        st.caption(f'Showing up to 1,000 of {len(table_rows):,} matchups; download filtered matchups for the full screened dataset.')
+        table_rows=table_rows.head(1000)
+        table_key=f'overview_matchups_{ss.chart_epoch}'
+        def select_overview_row():
+            rows=ss.get(table_key,{}).get('selection',{}).get('rows',[])
+            if rows and 0<=rows[0]<len(table_rows):
+                uid=str(table_rows.iloc[rows[0]].uid)
+                ss.rgb_review_ids=[uid]; ss.rgb_uid=uid; ss.rgb_reset_scope=True
+        st.dataframe(table_rows[matchup_columns(table_rows)],hide_index=True,use_container_width=True,
+                     key=table_key,on_select=select_overview_row,selection_mode='single-row')
     st.download_button('Download filtered matchups',q.drop(columns='uid').to_csv(index=False),'filtered_matchups.csv','text/csv')
 elif page=='Temporal':
     kind=st.selectbox('Time bins',['Daily','Weekly','Monthly','Yearly'],key='time_mode')
@@ -177,7 +240,7 @@ else:
         st.info('Search an AERONET station in the sidebar or select one on the overview map.')
     else:
         h=q[q.station==focus].sort_values('time')
-        st.subheader(focus)
+        st.subheader(labels.get(focus,focus))
         st.markdown('[Access reference observations at the AERONET website](https://aeronet.gsfc.nasa.gov/)')
         if h.empty:
             st.info('No matchups for this station under current screening.')
@@ -205,7 +268,7 @@ else:
                 if rows and 0<=rows[0]<len(h):
                     uid=str(h.iloc[rows[0]].uid)
                     ss.rgb_review_ids=[uid]; ss.rgb_uid=uid; ss.rgb_reset_scope=True
-            st.dataframe(h[['time','surface','reference','satellite','error','coverage']],
+            st.dataframe(h[matchup_columns(h)],
                          hide_index=True,use_container_width=True,key=table_key,
                          on_select=select_matchup_row,selection_mode='single-row')
             st.download_button('Download station matchups',h.drop(columns='uid').to_csv(index=False),'station_matchups.csv','text/csv')
