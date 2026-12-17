@@ -81,10 +81,14 @@ def scatter(d,focus='',selected=(),log=True):
     return fig
 
 
-def series(d,x,fields,title,zero=False):
+def series(d,x,fields,title,zero=False,matchup_ids=False):
     fig=go.Figure()
     for key,label,color in fields:
-        fig.add_trace(go.Scatter(x=d[x],y=d[key],mode='lines+markers',name=label,line=dict(color=color),connectgaps=False))
+        extra=dict(customdata=d[['uid','station']].to_numpy()) if matchup_ids else {}
+        fig.add_trace(go.Scatter(x=d[x],y=d[key],mode='lines+markers',name=label,
+                                line=dict(color=color),connectgaps=False,**extra))
+    if matchup_ids:
+        fig.update_layout(clickmode='event+select',dragmode='select')
     if zero: fig.add_hline(y=0,line_dash='dash',line_color='gray')
     style(fig,340,title,dict(l=65,r=24,t=60,b=55))
     fig.update_layout(legend=dict(orientation='h',font=dict(size=15)),xaxis_title='Minimum coverage (%)' if x=='threshold' else 'UTC')

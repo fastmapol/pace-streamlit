@@ -1,6 +1,6 @@
 # PACE Validation Explorer
 
-PACE-Streamit is a lightweight, interactive scientific application for exploring satellite retrievals against AERONET reference measurements. The first example uses HARP2 FastMAPOL aerosol optical thickness at 550 nm (AOT550). It is a research visualization tool, not an official NASA data distribution service or a retrieval processor.
+PACE-Streamlit is a lightweight, interactive scientific application for exploring satellite retrievals against AERONET reference measurements. The first example uses HARP2 FastMAPOL aerosol optical thickness at 550 nm (AOT550). It is a research visualization tool, not an official NASA data distribution service or a retrieval processor.
 
 ## About the project
 
@@ -128,3 +128,43 @@ python -m unittest discover -s tests -v
 ```
 
 For interface changes, also run the app locally and check station search, scatter selection, date and coverage filters, and temporal plots. Preserve the scientific definitions above or explain and test any proposed change. Cite the relevant data providers and scientific publications when using results in research.
+
+## Matchup RGB viewer (NASA GIBS)
+
+The **Matchup RGB** panel sits beside the Overview scatter and Station time series,
+and below the Temporal map. Click a scatter point or an observation in the
+station time series/table to inspect that individual matchup. Clicking an
+aggregated map station instead opens its available matchup list. Box/lasso and
+station ranking can supply a review queue. Choose Previous/Next or a timestamp
+from the matchup dropdown. The independent **Review population** dropdown also
+offers best/worst individual absolute error and a configurable percentage (5%
+by default; ceil of the screened population, ordered by absolute error, then
+UTC, station and row ID). No validation screening or statistic is altered.
+
+The viewer requests public daily browse imagery from NASA GIBS using WMS 1.1.1,
+EPSG:4326. OCI is the default; HARP2, SPEXone, NOAA-20 VIIRS and Aqua MODIS
+are selectable where available. The default regional scene reproduces the
+3° longitude × 2° latitude Worldview extent; other presets approximate
+25, 100 or 1000 km on a side. At the antimeridian the WMS request is split and
+stitched; polar bounds are clipped to valid latitudes. The red marker is the
+station location. An optional orange outline is an explicitly approximate
+square geographic window (25 km default when enabled), **not** a retrieval
+pixel footprint. The date is the UTC matchup date; daily browse imagery may
+include overlapping passes and is not proof of exact granule alignment.
+The Worldview link retains the original matchup timestamp and selected extent.
+
+The panel loads only for an active review population, caches up to 100 images
+in memory for 24 hours, and supports downloading a PNG with overlays. Disable
+**Load RGB imagery** to browse links without network requests. If an image is
+unavailable, change the layer/date, retry, or open Worldview directly; there
+is no automatic substitution of a different date. GIBS service access requires
+outbound HTTPS from the Streamlit server. Only selected coordinates, dates and
+layer IDs are sent to GIBS; full matchup CSVs and statistics stay local.
+No credential is needed for the public imagery service. See
+[NASA GIBS Python usage](https://nasa-gibs.github.io/gibs-api-docs/python-usage/).
+Imagery is provided by NASA GIBS, part of ESDIS.
+
+The configuration is in `explorer/imagery/config.json`. No additional
+matchup CSV column is required. Current limitations: WMS snapshots rather than
+continuous tile-map pan/zoom; no exact-granule RGB matching, automatic review
+annotations, or multi-image comparison in this implementation.

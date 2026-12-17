@@ -1,0 +1,19 @@
+{
+  "default_layer": "OCI_PACE_True_Color",
+  "layers": {
+    "OCI_PACE_True_Color": "PACE / OCI",
+    "HARP2_PACE_True_Color": "PACE / HARP2",
+    "SPEXONE_PACE_True_Color": "PACE / SPEXone",
+    "VIIRS_NOAA20_CorrectedReflectance_TrueColor": "NOAA-20 / VIIRS",
+    "MODIS_Aqua_CorrectedReflectance_TrueColor": "Aqua / MODIS"
+  },
+  "default_extent": "Regional (3° × 2°)",
+  "extents": {
+    "25 × 25 km": 25,
+    "100 × 100 km": 100,
+    "Regional (3° × 2°)": null,
+    "1000 × 1000 km": 1000
+  },
+  "width": 900,
+  "height": 600
+}

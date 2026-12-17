@@ -52,6 +52,9 @@ class ExplorerTest(unittest.TestCase):
         self.assertEqual(sum(len(trace.x) for trace in scatter(d).data[:3]),2)
         self.assertEqual(sum(len(trace.x) for trace in scatter(d,log=False).data[:3]),3)
         self.assertEqual(len(series(self.d,'time',[('reference','AERONET','blue')],'Series').data),1)
+        t=series(self.d,'time',[('reference','AERONET','blue')],'Series',matchup_ids=True)
+        self.assertEqual(t.layout.clickmode,'event+select')
+        self.assertEqual([str(c[0]) for c in t.data[0].customdata],['0','1','2'])
     def test_selection(self):
         def event(*points):
             return {'selection':{'points':[{'customdata':p} for p in points]}}
