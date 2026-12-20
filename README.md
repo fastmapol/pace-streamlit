@@ -187,3 +187,5 @@ python -m streamlit run explorer/aerosol_demo.py
 ```
 
 Interactive numerical spherical Mie spectra for Qext, Qsca, Qabs and SSA; compare sizes (M6 presets), absorption magnitudes or spectral absorption exponents. Single spheres and volume lognormals, wavelength or effective-size-parameter axes, UV/HARP2/SWIR markers, analytical limiting curves, Kext and extinction correction, regime indicators and CSV export. Constant RI is the default. Spectral extrapolation is illustrative. No validation data required. The model is not an atmospheric radiative transfer or retrieval processor.
+
+The **Mueller matrix** tab computes six independent spherical scattering elements versus scattering angle on explicit request. Compare the current aerosol curves at a fixed wavelength or multiple wavelengths for a fixed aerosol. Includes signed polarization, normalized ratios, fixed-volume and fixed-reference-AOD kernels, angular checks and CSV export. No PRISM dependency; angular calculation can be expensive for broad coarse modes.

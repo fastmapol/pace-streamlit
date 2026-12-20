@@ -80,7 +80,7 @@ def render():
     st.plotly_chart(figs,use_container_width=True,config={"displaylogo":False})
     st.caption("Solid: numerical Mie. Dotted: Rayleigh approximation. Dashed: large-particle weak-absorption straight-chord approximation. Limits are masked outside illustrative applicability criteria; they are not fitted Mie curves. Vertical guides mark HARP2 plus 355/2250 nm.")
     df=pd.concat(all_frames,ignore_index=True)
-    tabs=st.tabs(["Size and absorption regimes","Volume extinction","Band table","Formulas and assumptions"])
+    tabs=st.tabs(["Size and absorption regimes","Volume extinction","Band table","Formulas and assumptions","Mueller matrix"])
     with tabs[0]:
         fig=make_subplots(rows=1,cols=2,subplot_titles=["Effective size parameter","Internal diameter optical depth"])
         for i,d in enumerate(all_frames):
@@ -122,6 +122,89 @@ def render():
         st.markdown("The coefficient above is an illustrative straight-chord approximation (mean chord 4r/3), ignoring internal refraction and reflection; general weak-absorption scaling is proportional to mi x with RI-dependent coefficient. Absorption saturates outside this limit.")
         st.latex(r"\omega\simeq1-B\lambda^{-(1+\beta)},\quad K_{\rm ext}\simeq3/(2r_{\rm eff})")
         st.markdown("At constant RI, spherical dimensionless optical properties depend on x, not radius and wavelength separately. Lognormal bulk properties also depend on width. The limit overlays are masked using heuristic size/absorption criteria; they are not guaranteed error bounds. Increase quadrature nodes to assess convergence. This app does not calculate atmospheric REF/DoLP or retrieval information content.")
+
+    with tabs[4]:
+        render_angular(combos,all_frames,colors,mr,cr,model,width,BANDS_NM)
+
+
+def render_angular(combos, all_frames, colors, mr, cr, model, width, BANDS_NM):
+    from aerosol_optics import angular_matrix, ELEMENTS
+    st.subheader("Angular scattering and polarization")
+    st.caption("Spherical Mueller matrix; choose the comparisons and explicitly run the angular solver.")
+    cached=st.cache_data(max_entries=64,show_spinner=False)(angular_matrix)
+    direction=st.radio("Angular curve colors",["Current spectral comparison","Wavelength"],horizontal=True,key="angular_direction")
+    names=[d.curve.iloc[0] for d in all_frames]
+    if direction=="Current spectral comparison":
+        choices=st.multiselect("Compare curves",names,default=names,key="angular_curves")
+        w=st.selectbox("Wavelength (nm)",list(BANDS_NM)+[550.],index=2,format_func=lambda v:f"{v:g}",key="angular_band")
+        selected=[(i,w,names[i]) for i in range(len(names)) if names[i] in choices]
+    else:
+        idx=st.selectbox("Fixed aerosol",list(range(len(names))),format_func=lambda i:names[i],key="angular_aerosol")
+        ws=st.multiselect("Wavelengths (nm)",list(BANDS_NM)+[550.],default=list(BANDS_NM),key="angular_bands")
+        selected=[(idx,w,f"{w:g} nm") for w in ws]
+    n=st.select_slider("Angular radial quadrature",options=[41,81,161,321],value=81,key="angular_nodes") if model=="Volume lognormal" else 81
+    key=(tuple(combos),tuple(selected),float(mr),float(cr),model,width,n)
+    if st.button("Calculate angular scattering",type="primary",key="run_angular"):
+        if not selected:
+            st.info("Choose at least one curve.");return
+        records=[]
+        try:
+            with st.spinner("Calculating angular Mie matrices…"):
+                for idx,w,label in selected:
+                    r,b,beta=combos[idx]
+                    sigma=0. if model=="Single sphere" else (width if width is not None else (.35 if r<=.3 else .5))
+                    result=cached(float(r),float(sigma),float(w),float(mr),float(b),float(cr),float(beta),int(n))
+                    records.append((label,r,sigma,w,b,beta,result))
+        except ValueError as exc:
+            st.error(str(exc));return
+        st.session_state["angular_result"]=(key,records)
+    saved=st.session_state.get("angular_result")
+    if saved is None or saved[0]!=key:
+        st.info("Calculate after changing aerosol parameters or wavelengths. Previous results are not reused for a changed configuration.")
+        return
+    records=saved[1]
+    kind=st.radio("Angular representation",["phase","ratio","fixed_volume","fixed_aod"],horizontal=True,
+                  format_func=lambda k:{"phase":"Phase matrix (4π)","ratio":"Pij/P11","fixed_volume":"Fixed volume","fixed_aod":"Fixed AOD at 550 nm"}[k],key="angular_representation")
+    window=st.slider("Scattering-angle range (degrees)",0,180,(0,180),key="angular_window")
+    log_intensity=st.checkbox("Logarithmic P11 axis",True,key="angular_log")
+    fig=make_subplots(rows=2,cols=3,subplot_titles=list(ELEMENTS),vertical_spacing=.13)
+    pol=go.Figure()
+    frames=[];checks=[]
+    for i,(label,r,sigma,w,b,beta,d) in enumerate(records):
+        color=colors[i%len(colors)]
+        y=d[kind]
+        for k,element in enumerate(ELEMENTS):
+            row,col=divmod(k,3);row+=1;col+=1
+            v=y[k]
+            if k==0 and log_intensity and kind!="ratio":v=np.where(v>0,v,np.nan)
+            fig.add_trace(go.Scatter(x=d["angle_deg"],y=v,name=label,legendgroup=label,
+                                     showlegend=k==0,line=dict(color=color,width=1.7)),row=row,col=col)
+            fig.update_xaxes(title_text="Scattering angle (°)",range=list(window),row=row,col=col)
+            fig.update_yaxes(type="log" if k==0 and log_intensity and kind!="ratio" else "linear",
+                             row=row,col=col)
+        pol.add_trace(go.Scatter(x=d["angle_deg"],y=-d["ratio"][1],name=label,line=dict(color=color,width=2)))
+        checks.append(dict(curve=label,phase_integral=d["integral"],g_phase=d["g_integral"],g_mie=d["g_mie"]))
+        frame=pd.DataFrame(dict(curve=label,radius_um=r,sigma_ln=sigma,wavelength_nm=w,mi550=b,beta=beta,
+                                angle_deg=d["angle_deg"]))
+        for rep in ("phase","ratio","fixed_volume","fixed_aod"):
+            for j,e in enumerate(ELEMENTS):frame[rep+"_"+e]=d[rep][j]
+        frames.append(frame)
+    fig.update_layout(height=720,legend=dict(orientation="h",y=1.12),margin=dict(t=100,b=30))
+    st.plotly_chart(fig,use_container_width=True,config={"displaylogo":False})
+    pol.update_layout(height=370,xaxis=dict(title="Scattering angle (°)",range=list(window)),
+                      yaxis=dict(title="−P12/P11",range=[-1.05,1.05]))
+    st.plotly_chart(pol,use_container_width=True,config={"displaylogo":False})
+    st.latex(r"P_{ij}^{\rm bulk}=\frac{\int (dV/d\ln r)(3Q_{\rm sca}/4r)P_{ij}\,d\ln r}{K_{\rm sca}}")
+    st.latex(r"S_{ij}^{V}=\frac{K_{\rm sca}P_{ij}}{4\pi},\qquad S_{ij}^{\tau_{550}}=\frac{K_{\rm sca}P_{ij}}{4\pi K_{\rm ext}(550)}")
+    st.caption("Sphere identities: P22=P11 and P44=P33. P34 follows miepython's convention. Fixed AOD removes reference loading differences, not all atmospheric radiative-transfer effects. −P12/P11 is signed linear polarization for unpolarized incident light, not satellite DoLP.")
+    audit=pd.DataFrame(checks)
+    if (np.abs(audit.phase_integral-1)>.02).any() or (np.abs(audit.g_phase-audit.g_mie)>.02).any():
+        st.warning("Angular normalization or asymmetry error exceeds 2% / 0.02. Refine the angular integration before quantitative interpretation.")
+    with st.expander("Numerical angular diagnostics"):
+        st.dataframe(audit,hide_index=True)
+        st.caption("Phase integral should equal 1 after division by 4π. Compare different radial node counts for convergence; angular sampling is fixed.")
+    st.download_button("Download Mueller matrices (CSV)",pd.concat(frames,ignore_index=True).to_csv(index=False),
+                       "mie_mueller_matrices.csv","text/csv",key="angular_csv")
 
 if __name__=="__main__":
     st.set_page_config(page_title="Aerosol Optics Lab",layout="wide")

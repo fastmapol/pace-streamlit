@@ -71,3 +71,46 @@ def spectrum(radius, sigma, wavelengths_nm, mr550, mi550, cr=0., beta=0., nodes=
                 diameter_absorption_depth=4*mi*xeff,reff_um=np.full(len(wl),reff),
                 veff=np.full(len(wl),np.expm1(sigma*sigma)),
                 **{k:np.asarray(v) for k,v in out.items()})
+
+
+ELEMENTS = ("P11","P12","P22","P33","P34","P44")
+ELEMENT_INDICES = ((0,0),(0,1),(1,1),(2,2),(2,3),(3,3))
+
+def angular_matrix(radius, sigma, wavelength_nm, mr550, mi550, cr=0., beta=0., nodes=81):
+    """Scattering-weighted phase matrix (4pi normalization) and fixed-loading kernels."""
+    if radius<=0 or sigma<0 or wavelength_nm<=0 or mi550<0 or nodes<3:
+        raise ValueError("Invalid angular calculation parameters.")
+    theta=np.unique(np.r_[np.linspace(0,180,361),np.geomspace(.001,2,80),
+                          180-np.geomspace(.001,2,80)])
+    mu=np.cos(np.deg2rad(theta))
+    if sigma==0:
+        r=np.array([radius]); weights=np.array([1.])
+    else:
+        z=np.linspace(-6*sigma,6*sigma,nodes)
+        r=radius*np.exp(z);weights=np.exp(-.5*(z/sigma)**2)
+        weights[[0,-1]]*=.5;weights/=weights.sum()
+    area=weights*3/(4*r)
+    mr=mr550+cr*((550/wavelength_nm)**2-1)
+    mi=mi550*(550/wavelength_nm)**beta
+    if not np.isfinite(mr+mi) or mr<=1 or mi<0:
+        raise ValueError("Spectral RI outside demonstration domain.")
+    x=2*np.pi*r/(wavelength_nm/1000)
+    if x.max()>12000:
+        raise ValueError("Angular quadrature reaches x > 12000. Reduce radius or width, or increase wavelength.")
+    m=complex(mr,-mi)
+    qe,qs,_,g=mp.efficiencies_mx(m,x)
+    if not np.all(np.isfinite(qe+qs)) or np.any(qs<0) or np.any(qs>qe+1e-8):
+        raise ValueError("Invalid Mie efficiencies.")
+    ke=area@qe;ks=area@qs
+    if ks<=0:raise ValueError("Zero scattering; normalized phase matrix undefined.")
+    p=np.zeros((len(ELEMENTS),len(theta)))
+    for z,weight in zip(x,area*qs):
+        matrix=mp.phase_matrix(m,z,mu,norm="4pi")
+        p+=weight*np.stack([matrix[i,j] for i,j in ELEMENT_INDICES])
+    p/=ks
+    ref=spectrum(radius,sigma,[550.],mr550,mi550,cr,beta,nodes)["Kext"][0]
+    ratio=np.divide(p,p[0],out=np.full_like(p,np.nan),where=p[0]>max(1e-15,1e-12*p[0].max()))
+    return dict(angle_deg=theta,phase=p,ratio=ratio,fixed_volume=p*ks/(4*np.pi),
+                fixed_aod=p*ks/(4*np.pi*ref),Kext550=ref,Ksca=ks,
+                integral=-trapezoid(p[0],mu)/2,
+                g_integral=-trapezoid(p[0]*mu,mu)/2,g_mie=(area*qs)@g/ks)
