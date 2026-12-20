@@ -176,3 +176,14 @@ The configuration is in `explorer/imagery/config.json`. No additional
 matchup CSV column is required. Current limitations: WMS snapshots rather than
 continuous tile-map pan/zoom; no exact-granule RGB matching, automatic review
 annotations, or multi-image comparison in this implementation.
+
+## Aerosol Optics Lab
+
+Select **Aerosol Optics Lab** in the Explorer sidebar, or run independently:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run explorer/aerosol_demo.py
+```
+
+Interactive numerical spherical Mie spectra for Qext, Qsca, Qabs and SSA; compare sizes (M6 presets), absorption magnitudes or spectral absorption exponents. Single spheres and volume lognormals, wavelength or effective-size-parameter axes, UV/HARP2/SWIR markers, analytical limiting curves, Kext and extinction correction, regime indicators and CSV export. Constant RI is the default. Spectral extrapolation is illustrative. No validation data required. The model is not an atmospheric radiative transfer or retrieval processor.

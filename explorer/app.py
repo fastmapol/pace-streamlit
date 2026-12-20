@@ -12,6 +12,10 @@ from imagery.viewer import render_rgb
 from locations import add_locations,station_labels
 
 st.set_page_config(page_title='PACE Validation Explorer',layout='wide')
+if st.sidebar.radio("Explorer", ["Validation Explorer", "Aerosol Optics Lab"], key="explorer_page") == "Aerosol Optics Lab":
+    from aerosol_demo import render
+    render()
+    st.stop()
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('MAPOL_DATA_DIR',str(ROOT/'data')))
 @st.cache_data
