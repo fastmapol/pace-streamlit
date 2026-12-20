@@ -1,4 +1,8 @@
-# PACE Validation Explorer
+# MAPOL Visualization Lab
+
+Start the hub with `python -m pip install -r requirements.txt` and `python -m streamlit run app.py`. Independent apps: `apps/narwhal/app.py` (Narwhal Validation Explorer), `apps/prism/app.py` (Prism Optics Lab). Each has its own requirements.txt. Register new tools in root TOOLS. Legacy launch shims remain; select root app.py for cloud deployment.
+
+## Narwhal Validation Explorer
 
 PACE-Streamlit is a lightweight, interactive scientific application for exploring satellite retrievals against AERONET reference measurements. The first example uses HARP2 FastMAPOL aerosol optical thickness at 550 nm (AOT550). It is a research visualization tool, not an official NASA data distribution service or a retrieval processor.
 
@@ -38,12 +42,12 @@ Use Python 3.12 (recommended) in an isolated environment. From the repository ro
 
 ```bash
 python -m pip install -r requirements.txt
-python -m streamlit run explorer/app.py
+python -m streamlit run apps/narwhal/app.py
 ```
 
 Open the local URL shown in the terminal (normally http://localhost:8501). The bundled dataset loads automatically when present. You can also upload a compatible CSV in the sidebar without changing the repository. The global maps use bundled offline Natural Earth 1:110m outlines (public-domain data; [Natural Earth](https://www.naturalearthdata.com/)).
 
-For Streamlit Community Cloud, use `explorer/app.py` as the entry point and the root `requirements.txt` for dependencies.
+For Streamlit Community Cloud, use `apps/narwhal/app.py` as the entry point and the root `requirements.txt` for dependencies.
 
 ## Explore the data
 
@@ -63,7 +67,7 @@ Select one or more products in **Products**. The **Primary product** controls ma
 
 ## Example dataset
 
-`explorer/data/mapol_harp2_v5_aeronet_box21_dt180m_test01_202608_aot550.csv`
+`apps/narwhal/data/mapol_harp2_v5_aeronet_box21_dt180m_test01_202608_aot550.csv`
 
 | Field | Description |
 | --- | --- |
@@ -79,7 +83,7 @@ The file contains 4,547 retained matchups from 404 sites. It contains matchup av
 
 ### Data format
 
-Add reviewed compact CSV files to `explorer/data/`, or set `MAPOL_DATA_DIR` to an absolute directory containing them. The application discovers `*.csv` files automatically. Use one validation experiment family per file. The recommended wide-format CSV contains one row per exact matchup, with shared station/time/location metadata and paired columns `aod550_ref`, `aod550_sat`, `ssa550_ref`, `ssa550_sat`, `aaod550_ref`, `aaod550_sat`. Include `matchup_id` and `experiment` where available. Product-specific diagnostics use the product prefix, e.g. `ssa550_chi2`, `aod550_valid_pixel_fraction`; an explicit blank product-specific diagnostic is never replaced by a shared value. Missing product pairs remain blank. Existing single-product and long-format CSVs (one row per product, `product`, `reference`, `satellite`) remain supported. Legacy long CSVs without IDs link only unambiguous identical station/time/surface/coordinate and available granule/index metadata; ambiguous repeated rows stay independent. Land and ocean can share a file with the `surface` column. Upload the same format using **Data source → Upload CSV**. Uploaded data are parsed in session memory, not written to disk or GitHub; on a hosted app the CSV is sent to the Streamlit server. GIBS receives only the selected location/date/layer for RGB imagery. Check permissions before uploading nonpublic data.
+Add reviewed compact CSV files to `apps/narwhal/data/`, or set `MAPOL_DATA_DIR` to an absolute directory containing them. The application discovers `*.csv` files automatically. Use one validation experiment family per file. The recommended wide-format CSV contains one row per exact matchup, with shared station/time/location metadata and paired columns `aod550_ref`, `aod550_sat`, `ssa550_ref`, `ssa550_sat`, `aaod550_ref`, `aaod550_sat`. Include `matchup_id` and `experiment` where available. Product-specific diagnostics use the product prefix, e.g. `ssa550_chi2`, `aod550_valid_pixel_fraction`; an explicit blank product-specific diagnostic is never replaced by a shared value. Missing product pairs remain blank. Existing single-product and long-format CSVs (one row per product, `product`, `reference`, `satellite`) remain supported. Legacy long CSVs without IDs link only unambiguous identical station/time/surface/coordinate and available granule/index metadata; ambiguous repeated rows stay independent. Land and ocean can share a file with the `surface` column. Upload the same format using **Data source → Upload CSV**. Uploaded data are parsed in session memory, not written to disk or GitHub; on a hosted app the CSV is sent to the Streamlit server. GIBS receives only the selected location/date/layer for RGB imagery. Check permissions before uploading nonpublic data.
 
 Suggested naming convention:
 
@@ -102,10 +106,10 @@ Optional columns: `product`, `surface`, `reference_aod550`, `valid_pixel_fractio
 To produce a compact file from a compatible matchup CSV:
 
 ```bash
-python compact_csv.py input.csv explorer/data/example_aot550.csv
+python compact_csv.py input.csv apps/narwhal/data/example_aot550.csv
 ```
 
-Review release permissions and contents before sharing data. Do not include credentials, internal paths, restricted data or full processing provenance. Other CSVs are ignored by default; add an explicit allowlist entry in `explorer/data/.gitignore` only for reviewed datasets intended for distribution.
+Review release permissions and contents before sharing data. Do not include credentials, internal paths, restricted data or full processing provenance. Other CSVs are ignored by default; add an explicit allowlist entry in `apps/narwhal/data/.gitignore` only for reviewed datasets intended for distribution.
 
 ## Scientific conventions
 
@@ -121,7 +125,7 @@ Issues and pull requests are welcome, especially improvements to scientific visu
 
 | Path | Responsibility |
 | --- | --- |
-| `explorer/app.py` | Interface, screening and interactive selection |
+| `apps/narwhal/app.py` | Interface, screening and interactive selection |
 | `explorer/data.py` | CSV discovery, normalization and filtering |
 | `explorer/metrics.py` | Validation and temporal statistics |
 | `explorer/plots.py` | Plotly visualizations |
@@ -177,13 +181,13 @@ matchup CSV column is required. Current limitations: WMS snapshots rather than
 continuous tile-map pan/zoom; no exact-granule RGB matching, automatic review
 annotations, or multi-image comparison in this implementation.
 
-## Aerosol Optics Lab
+## Prism Optics Lab
 
-Select **Aerosol Optics Lab** in the Explorer sidebar, or run independently:
+Select **Prism Optics Lab** on the hub, or run independently:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m streamlit run explorer/aerosol_demo.py
+python -m streamlit run apps/prism/app.py
 ```
 
 Interactive numerical spherical Mie spectra for Qext, Qsca, Qabs and SSA; compare sizes (M6 presets), absorption magnitudes or spectral absorption exponents. Single spheres and volume lognormals, wavelength or effective-size-parameter axes, UV/HARP2/SWIR markers, analytical limiting curves, Kext and extinction correction, regime indicators and CSV export. Constant RI is the default. Spectral extrapolation is illustrative. No validation data required. The model is not an atmospheric radiative transfer or retrieval processor.

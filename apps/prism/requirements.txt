@@ -1,0 +1,6 @@
+streamlit>=1.45,<2
+plotly>=6,<7
+pandas>=2.2,<3
+numpy>=1.26,<3
+scipy>=1.10,<2
+miepython>=3,<4

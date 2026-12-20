@@ -11,7 +11,7 @@ from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "explorer"))
+sys.path.insert(0, str(ROOT / "apps" / "narwhal"))
 from imagery.gibs import png_bytes
 
 
@@ -25,7 +25,7 @@ class ImageryAppTest(unittest.TestCase):
             def fake_rgb(date, layer, bbox, width, height):
                 return png_bytes(Image.new("RGB",(width,height),"#5e798a"))
             with patch.dict(os.environ, {"MAPOL_DATA_DIR":temp}), patch("imagery.viewer.fetch_rgb",side_effect=fake_rgb) as fetch:
-                app=AppTest.from_file(str(ROOT/"explorer/app.py"),default_timeout=20).run()
+                app=AppTest.from_file(str(ROOT/"apps/narwhal/app.py"),default_timeout=20).run()
                 self.assertFalse(app.exception)
                 self.assertEqual(fetch.call_count,0)
                 # Sidebar station search opens review queue; two same-station matchups.

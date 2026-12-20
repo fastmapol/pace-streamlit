@@ -9,7 +9,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'explorer'))
+sys.path.insert(0,str(ROOT/'apps'/'narwhal'))
 from data import load_upload,products
 from locations import add_locations,station_labels,nearest_places
 
@@ -51,7 +51,7 @@ class CombinedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             Path(temp,'combined.csv').write_bytes(fixture())
             with patch.dict(os.environ,{'MAPOL_DATA_DIR':temp}):
-                app=AppTest.from_file(str(ROOT/'explorer/app.py'),default_timeout=30).run()
+                app=AppTest.from_file(str(ROOT/'apps/narwhal/app.py'),default_timeout=30).run()
                 self.assertFalse(app.exception)
                 self.assertEqual(app.selectbox(key='selected_product').value,'aod550')
                 self.assertEqual(app.metric[0].value,'1')

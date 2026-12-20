@@ -10,7 +10,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'explorer'))
+sys.path.insert(0,str(ROOT/'apps'/'narwhal'))
 from data import load_upload,products,screen_products,matchup_table
 from selection import scatter_selection
 from imagery.gibs import png_bytes
@@ -71,7 +71,7 @@ class WideTest(unittest.TestCase):
             Path(temp,'wide.csv').write_bytes(fixture())
             def fake_rgb(*args): return png_bytes(Image.new('RGB',(900,600),'#123456'))
             with patch.dict(os.environ,{'MAPOL_DATA_DIR':temp}),patch('imagery.viewer.fetch_rgb',side_effect=fake_rgb):
-                app=AppTest.from_file(str(ROOT/'explorer/app.py'),default_timeout=30).run()
+                app=AppTest.from_file(str(ROOT/'apps/narwhal/app.py'),default_timeout=30).run()
                 self.assertFalse(app.exception)
                 self.assertEqual(app.multiselect(key='selected_products').value,['aod550','ssa550','aaod550'])
                 app.slider(key='coverage').set_value(0).run()

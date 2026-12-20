@@ -1,8 +1,8 @@
 import sys
 from pathlib import Path
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"explorer"))
-from aerosol_optics import spectrum
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"apps"/"prism"))
+from mie import spectrum
 
 def test_scaling_and_energy():
     a=spectrum(.1,0,[355,550,870],1.45,.01)
@@ -20,7 +20,7 @@ def test_nonabsorbing_and_lognormal():
 
 
 def test_angular_sphere():
-    from aerosol_optics import angular_matrix
+    from mie import angular_matrix
     a=angular_matrix(.1,0,550.,1.45,.01)
     np.testing.assert_allclose(a["phase"][0],a["phase"][2])
     np.testing.assert_allclose(a["phase"][3],a["phase"][5])

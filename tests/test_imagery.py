@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 import pandas as pd
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "explorer"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "narwhal"))
 
 from imagery.geometry import image_xy, scene_bbox, split_bbox
 from imagery.gibs import annotate_rgb, fetch_rgb, png_bytes, wms_url
