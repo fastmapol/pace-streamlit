@@ -80,6 +80,8 @@ def render():
         for w in BANDS_NM:
             if lo<=w<=hi: figs.add_vline(x=w,line_width=.6,line_dash="dot",line_color="gray")
     figs.update_layout(height=720,legend=dict(orientation="h",y=1.12),margin=dict(t=100,b=30),hovermode="closest")
+    from ri_spectra import render_ri
+    render_ri(all_frames, colors, BANDS_NM)
     st.plotly_chart(figs,use_container_width=True,config={"displaylogo":False})
     st.caption("Solid: numerical Mie. Dotted: Rayleigh approximation. Dashed: large-particle weak-absorption straight-chord approximation. Limits are masked outside illustrative applicability criteria; they are not fitted Mie curves. Vertical guides mark HARP2 plus 355/2250 nm.")
     df=pd.concat(all_frames,ignore_index=True)

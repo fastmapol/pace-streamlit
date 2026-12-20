@@ -14,3 +14,7 @@ The **Mueller matrix** tab computes six independent spherical scattering element
 ### Development
 
 `mie.py` implements numerical scattering and analytical limiting curves; `regimes.py` renders the regime map; `app.py` contains the interface. Run `python -m pytest tests/prism -q` from repository root after installing pytest. No HUB5 runtime dependency.
+
+### Refractive index spectra
+
+Expand **Refractive index spectra** above the optical efficiency plots to inspect the real and imaginary RI actually used for each wavelength. Repeated spectra are deduplicated separately in each panel. The imaginary axis can be linear (including zero) or logarithmic. The wavelength axis remains in nm even when optical efficiencies use size parameter x. No additional Mie calculations are required.
