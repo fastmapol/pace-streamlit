@@ -212,5 +212,6 @@ def render_angular(combos, all_frames, colors, mr, cr, model, width, BANDS_NM):
                        "mie_mueller_matrices.csv","text/csv",key="angular_csv")
 
 if __name__=="__main__":
-    st.set_page_config(page_title="Optics Lab",layout="wide")
+    if not st.session_state.get("_mapol_hub_active", False):
+        st.set_page_config(page_title="Optics Lab",layout="wide")
     render()

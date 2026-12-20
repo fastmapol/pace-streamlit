@@ -13,7 +13,8 @@ from selection import map_selection,scatter_selection
 from imagery.viewer import render_rgb
 from locations import add_locations,station_labels
 
-st.set_page_config(page_title='Validation Explorer',layout='wide')
+if not st.session_state.get('_mapol_hub_active', False):
+    st.set_page_config(page_title='Validation Explorer',layout='wide')
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('MAPOL_DATA_DIR',str(ROOT/'data')))
 @st.cache_data

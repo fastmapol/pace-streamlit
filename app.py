@@ -19,8 +19,10 @@ def landing():
                     if local.exists(): st.image(str(local),width=240)
                     st.subheader(t["title"])
                     st.write(t["description"])
-                    st.page_link(page,label="Open "+t["title"],use_container_width=True)
+                    if st.button("Open "+t["title"],key="open_"+t["slug"],use_container_width=True):
+                        st.switch_page(t["path"])
     st.caption("Research applications; results are preliminary.")
 home=st.Page(landing,title="MAPOL Visualization Lab",default=True)
 pages=[st.Page(t["path"],title=t["title"],url_path=t["slug"]) for t in TOOLS]
+st.session_state["_mapol_hub_active"] = True
 st.navigation([home,*pages]).run()
