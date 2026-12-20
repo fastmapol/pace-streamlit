@@ -30,7 +30,7 @@ python -m pip install -r apps/prism/requirements.txt
 python -m streamlit run apps/prism/app.py
 ```
 
-For Streamlit Community Cloud, set the main file to root `app.py` for the complete hub. The obsolete `explorer/` launch paths have been removed; update existing deployment settings accordingly.
+For Streamlit Community Cloud, set the main file to root `app.py` for the complete hub. Existing deployments using `explorer/app.py` also open the same hub through a minimal compatibility launcher. No scientific code lives in that directory. Root `app.py` is the recommended entry for new deployments.
 
 ## Repository layout
 
