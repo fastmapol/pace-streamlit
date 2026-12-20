@@ -1,6 +1,6 @@
 import sys, tempfile, unittest
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'apps'/'narwhal'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'apps'/'narwhal'))
 import pandas as pd
 import numpy as np
 from data import discover,load,screen,compact
