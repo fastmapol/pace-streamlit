@@ -18,3 +18,7 @@ The **Mueller matrix** tab computes six independent spherical scattering element
 ### Refractive index spectra
 
 Expand **Refractive index spectra** above the optical efficiency plots to inspect the real and imaginary RI actually used for each wavelength. Repeated spectra are deduplicated separately in each panel. The imaginary axis can be linear (including zero) or logarithmic. The wavelength axis remains in nm even when optical efficiencies use size parameter x. No additional Mie calculations are required.
+
+### OPAC reference comparison
+
+Expand **OPAC aerosol types — spectral RI fitting** and load the original OPAC 4.0b ZIP on demand (Zenodo record 7275005), or upload a local copy. Select native aerosol components and humidity, adjust the wavelength interval and four independent fitting parameters, optionally fit one selected reference, and compare real/imaginary RMSE across selected components. Imaginary RI uses a logarithmic axis by default. Native signed imaginary RI is converted to positive magnitude as in the PRISM database parser. No interpolation or extrapolation of reference samples; zero absorption is excluded only for log plots and log metrics. Fitting is independent from the main Mie controls. No HUB5 runtime dependency. Network failure is handled without blocking the Optics Lab.
