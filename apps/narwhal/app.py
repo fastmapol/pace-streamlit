@@ -13,7 +13,7 @@ from selection import map_selection,scatter_selection
 from imagery.viewer import render_rgb
 from locations import add_locations,station_labels
 
-st.set_page_config(page_title='Narwhal Validation Explorer',layout='wide')
+st.set_page_config(page_title='Validation Explorer',layout='wide')
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('MAPOL_DATA_DIR',str(ROOT/'data')))
 @st.cache_data
@@ -60,7 +60,7 @@ def limit(g,metric):
     if metric in ['reference','satellite']: return 0,max(.001,float(pd.concat([g.reference,g.satellite]).quantile(.98)))
     return 0,max(.001,float(g[metric].quantile(.98)))
 
-st.title('Narwhal Validation Explorer')
+st.title('Validation Explorer')
 st.caption('PACE polarimeter product validation and scientific exploration')
 st.info('All results are preliminary and subject to revision.')
 files=discover(DATA)

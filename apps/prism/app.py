@@ -9,7 +9,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 def render():
-    st.title("Prism Optics Lab")
+    st.title("Optics Lab")
     st.caption("Numerical spherical Mie scattering · research demonstration, not a PACE retrieval")
     try:
         from mie import spectrum, BANDS_NM, M6_RADII
@@ -212,5 +212,5 @@ def render_angular(combos, all_frames, colors, mr, cr, model, width, BANDS_NM):
                        "mie_mueller_matrices.csv","text/csv",key="angular_csv")
 
 if __name__=="__main__":
-    st.set_page_config(page_title="Prism Optics Lab",layout="wide")
+    st.set_page_config(page_title="Optics Lab",layout="wide")
     render()

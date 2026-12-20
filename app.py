@@ -4,8 +4,8 @@ import streamlit as st
 ROOT=Path(__file__).resolve().parent
 st.set_page_config(page_title="MAPOL Visualization Lab",layout="wide")
 TOOLS=[
-    dict(title="Narwhal Validation Explorer",path="apps/narwhal/app.py",slug="narwhal",description="PACE / AERONET validation, matchup analysis and RGB imagery.",logo="apps/narwhal/assets/logo.png"),
-    dict(title="Prism Optics Lab",path="apps/prism/app.py",slug="prism",description="Single scattering, aerosol microphysics, Mie efficiencies and Mueller matrices.",logo="apps/prism/assets/logo.svg"),
+    dict(title="Validation Explorer",path="apps/narwhal/app.py",slug="narwhal",description="PACE / AERONET validation, matchup analysis and RGB imagery.",logo="apps/narwhal/assets/logo.png"),
+    dict(title="Optics Lab",path="apps/prism/app.py",slug="prism",description="Single scattering, aerosol microphysics, Mie efficiencies and Mueller matrices.",logo="apps/prism/assets/logo.svg"),
 ]
 def landing():
     st.title("MAPOL Visualization Lab")

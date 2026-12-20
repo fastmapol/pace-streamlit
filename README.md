@@ -1,8 +1,8 @@
 # MAPOL Visualization Lab
 
-Start the hub with `python -m pip install -r requirements.txt` and `python -m streamlit run app.py`. Independent apps: `apps/narwhal/app.py` (Narwhal Validation Explorer), `apps/prism/app.py` (Prism Optics Lab). Each has its own requirements.txt. Register new tools in root TOOLS. Legacy launch shims remain; select root app.py for cloud deployment.
+Start the hub with `python -m pip install -r requirements.txt` and `python -m streamlit run app.py`. Independent apps: `apps/narwhal/app.py` (Validation Explorer), `apps/prism/app.py` (Optics Lab). Each has its own requirements.txt. Register new tools in root TOOLS. Legacy launch shims remain; select root app.py for cloud deployment.
 
-## Narwhal Validation Explorer
+## Validation Explorer
 
 PACE-Streamlit is a lightweight, interactive scientific application for exploring satellite retrievals against AERONET reference measurements. The first example uses HARP2 FastMAPOL aerosol optical thickness at 550 nm (AOT550). It is a research visualization tool, not an official NASA data distribution service or a retrieval processor.
 
@@ -181,9 +181,9 @@ matchup CSV column is required. Current limitations: WMS snapshots rather than
 continuous tile-map pan/zoom; no exact-granule RGB matching, automatic review
 annotations, or multi-image comparison in this implementation.
 
-## Prism Optics Lab
+## Optics Lab
 
-Select **Prism Optics Lab** on the hub, or run independently:
+Select **Optics Lab** on the hub, or run independently:
 
 ```bash
 python -m pip install -r requirements.txt
