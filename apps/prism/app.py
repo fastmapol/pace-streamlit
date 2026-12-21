@@ -11,6 +11,14 @@ import streamlit as st
 def render():
     st.title("Optics Lab")
     st.caption("Numerical spherical Mie scattering · research demonstration, not a PACE retrieval")
+    page=st.radio("Explore", ["Scattering & absorption", "Refractive-index spectra"], horizontal=True, key="optics_page", label_visibility="collapsed")
+    if page=="Refractive-index spectra":
+        from opac_ui import render_opac
+        render_opac()
+        return
+    render_scattering()
+
+def render_scattering():
     try:
         from mie import spectrum, BANDS_NM, M6_RADII
     except ImportError as exc:
@@ -80,11 +88,11 @@ def render():
         for w in BANDS_NM:
             if lo<=w<=hi: figs.add_vline(x=w,line_width=.6,line_dash="dot",line_color="gray")
     figs.update_layout(height=720,legend=dict(orientation="h",y=1.12),margin=dict(t=100,b=30),hovermode="closest")
+    st.subheader("Scattering and absorption spectra")
+    st.plotly_chart(figs,use_container_width=True,config={"displaylogo":False})
+    render_limits_summary()
     from ri_spectra import render_ri
     render_ri(all_frames, colors, BANDS_NM)
-    from opac_ui import render_opac
-    render_opac()
-    st.plotly_chart(figs,use_container_width=True,config={"displaylogo":False})
     st.caption("Solid: numerical Mie. Dotted: Rayleigh approximation. Dashed: large-particle weak-absorption straight-chord approximation. Limits are masked outside illustrative applicability criteria; they are not fitted Mie curves. Vertical guides mark HARP2 plus 355/2250 nm.")
     df=pd.concat(all_frames,ignore_index=True)
     tabs=st.tabs(["Size and absorption regimes","Volume extinction","Band table","Formulas and assumptions","Mueller matrix"])
@@ -135,6 +143,27 @@ def render():
     with tabs[4]:
         render_angular(combos,all_frames,colors,mr,cr,model,width,BANDS_NM)
 
+
+def render_limits_summary():
+    st.subheader("Physical limits: cross sections and single scattering albedo")
+    st.caption("Single homogeneous sphere in air; r and λ in the same units. F=(m²−1)/(m²+2), m=mr+i mi, and α=4π mi/λ. For a size distribution integrate cross sections over particle number before forming SSA.")
+    a,b=st.columns(2)
+    with a:
+        st.markdown("**Small particles — Rayleigh limit**")
+        st.latex(r"x=2\pi r/\lambda\ll1,\quad |m|x\ll1")
+        st.latex(r"C_{\rm sca}\simeq\frac{8\pi}{3}r^2x^4|F|^2")
+        st.latex(r"C_{\rm abs}\simeq4\pi r^2x\,\mathrm{Im}(F)")
+        st.latex(r"C_{\rm ext}\simeq C_{\rm sca}+C_{\rm abs}")
+        st.latex(r"\omega_0\simeq\frac{1}{1+\frac{3\mathrm{Im}(F)}{2x^3|F|^2}}")
+        st.caption("At nearly constant mr and weak absorption: scattering scales as r⁶/λ⁴; absorption as r³ mi/λ. Small absorbing particles can have low SSA.")
+    with b:
+        st.markdown("**Large particles — geometric optics**")
+        st.latex(r"x\gg1,\quad x|m-1|\gg1")
+        st.latex(r"C_{\rm ext}\simeq2\pi r^2")
+        st.latex(r"C_{\rm abs}\simeq\frac{4\pi r^3}{3}\alpha,\quad 2r\alpha\ll1")
+        st.latex(r"\omega_0\simeq1-\frac{2r\alpha}{3}=1-\frac43m_ix")
+        st.caption("Weak internal absorption: straight-chord approximation, neglecting refraction and reflection. For strong absorption it fails; an ideal black sphere tends to Cabs≈πr² and SSA≈0.5. Real particles may reflect light.")
+    st.caption("Between limits use numerical Mie theory. The plotted dashed curves apply only to large weakly absorbing particles; neither limiting formula is a universal approximation.")
 
 def render_angular(combos, all_frames, colors, mr, cr, model, width, BANDS_NM):
     from mie import angular_matrix, ELEMENTS
